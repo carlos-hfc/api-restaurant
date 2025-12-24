@@ -39,4 +39,32 @@ export class ProductsController {
       next(error)
     }
   }
+
+  async update(request: Request, response: Response, next: NextFunction) {
+    try {
+      const paramSchema = z.object({
+        id: z
+          .string()
+          .transform(Number)
+          .refine(value => !isNaN(value), { message: "ID must be a number" }),
+      })
+
+      const { id } = paramSchema.parse(request.params)
+
+      const bodySchema = z.object({
+        name: z.string().trim().min(6).optional(),
+        price: z.number().positive().optional(),
+      })
+
+      const { name, price } = bodySchema.parse(request.body)
+
+      await knex<ProductRepository>("products")
+        .update({ name, price, updatedAt: knex.fn.now() })
+        .where({ id })
+
+      return response.json()
+    } catch (error) {
+      next(error)
+    }
+  }
 }
