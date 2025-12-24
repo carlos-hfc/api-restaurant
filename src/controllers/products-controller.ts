@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express"
 import z from "zod"
 
 import { knex } from "@/database/knex"
+import { AppError } from "@/utils/app-error"
 
 export class ProductsController {
   async index(request: Request, response: Response, next: NextFunction) {
@@ -51,6 +52,15 @@ export class ProductsController {
 
       const { id } = paramSchema.parse(request.params)
 
+      const product = await knex<ProductRepository>("products")
+        .select()
+        .where({ id })
+        .first()
+
+      if (!product) {
+        throw new AppError("Product not found", 404)
+      }
+
       const bodySchema = z.object({
         name: z.string().trim().min(6).optional(),
         price: z.number().positive().optional(),
@@ -63,6 +73,34 @@ export class ProductsController {
         .where({ id })
 
       return response.json()
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  async remove(request: Request, response: Response, next: NextFunction) {
+    try {
+      const paramSchema = z.object({
+        id: z
+          .string()
+          .transform(Number)
+          .refine(value => !isNaN(value), { message: "ID must be a number" }),
+      })
+
+      const { id } = paramSchema.parse(request.params)
+
+      const product = await knex<ProductRepository>("products")
+        .select()
+        .where({ id })
+        .first()
+
+      if (!product) {
+        throw new AppError("Product not found", 404)
+      }
+
+      await knex<ProductRepository>("products").delete().where({ id })
+
+      return response.status(204).json()
     } catch (error) {
       next(error)
     }
