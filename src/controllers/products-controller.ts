@@ -6,7 +6,18 @@ import { knex } from "@/database/knex"
 export class ProductsController {
   async index(request: Request, response: Response, next: NextFunction) {
     try {
-      return response.json({ messaage: "OK" })
+      const querySchema = z.object({
+        name: z.string().nullish(),
+      })
+
+      const { name } = querySchema.parse(request.query)
+
+      const products = await knex<ProductRepository>("products")
+        .select()
+        .whereLike("name", `%${name ?? ""}%`)
+        .orderBy("name")
+
+      return response.json(products)
     } catch (error) {
       next(error)
     }
