@@ -78,4 +78,29 @@ export class OrdersController {
       next(error)
     }
   }
+
+  async totalOrder(request: Request, response: Response, next: NextFunction) {
+    try {
+      const paramsSchema = z.object({
+        tableSessionId: z
+          .string()
+          .transform(value => Number(value))
+          .refine(value => !isNaN(value), { message: "ID must be a number" }),
+      })
+
+      const { tableSessionId } = paramsSchema.parse(request.params)
+
+      const order = await knex<OrderRepository>("orders")
+        .where({ tableSessionId })
+        .select(
+          knex.raw("COALESCE(SUM(orders.price * orders.quantity), 0) as total"),
+          knex.raw("COALESCE(SUM(orders.quantity), 0) as quantity"),
+        )
+        .first()
+
+      return response.json(order)
+    } catch (error) {
+      next(error)
+    }
+  }
 }
