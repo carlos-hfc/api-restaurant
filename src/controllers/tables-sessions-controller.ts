@@ -5,6 +5,19 @@ import { knex } from "@/database/knex"
 import { AppError } from "@/utils/app-error"
 
 export class TablesSessionsController {
+  async index(request: Request, response: Response, next: NextFunction) {
+    try {
+      const tablesSessions =
+        await knex<TablesSessionsRepository>("tablesSessions").orderBy(
+          "closedAt",
+        )
+
+      return response.json(tablesSessions)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   async create(request: Request, response: Response, next: NextFunction) {
     try {
       const bodySchema = z.object({
