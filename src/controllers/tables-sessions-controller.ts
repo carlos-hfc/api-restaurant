@@ -18,7 +18,7 @@ export class TablesSessionsController {
     }
   }
 
-  async create(request: Request, response: Response, next: NextFunction) {
+  async open(request: Request, response: Response, next: NextFunction) {
     try {
       const bodySchema = z.object({
         tableId: z.number(),
@@ -42,6 +42,42 @@ export class TablesSessionsController {
       })
 
       return response.status(201).json()
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  async close(request: Request, response: Response, next: NextFunction) {
+    try {
+      const paramSchema = z.object({
+        id: z
+          .string()
+          .transform(value => Number(value))
+          .refine(value => !isNaN(value), { message: "ID must be a number" }),
+      })
+
+      const { id } = paramSchema.parse(request.params)
+
+      const session = await knex<TablesSessionsRepository>("tablesSessions")
+        .where({ id })
+        .first()
+
+      if (!session) {
+        throw new AppError("Session table not found")
+      }
+
+      if (session.closedAt) {
+        throw new AppError("This session table is already closed")
+      }
+
+      await knex<TablesSessionsRepository>("tablesSessions")
+        .update({
+          closedAt: knex.fn.now(),
+          updatedAt: knex.fn.now(),
+        })
+        .where({ id })
+
+      return response.status(204).json()
     } catch (error) {
       next(error)
     }
